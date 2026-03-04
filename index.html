@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha de Equipe RPG - Remo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Almendra:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --parchment: #f4e4bc;
+            --ink: #2c1e16;
+            --emerald: #064e3b;
+            --gold: #b8860b;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            color: var(--ink);
+            font-family: 'Almendra', serif;
+            padding: 20px;
+        }
+
+        .parchment-container {
+            background-color: var(--parchment);
+            background-image: url('https://www.transparenttextures.com/patterns/paper-fibers.png');
+            box-shadow: 0 0 40px rgba(0,0,0,0.7);
+            border: 12px solid #3d2b1f;
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        h1, h2, .medieval-font {
+            font-family: 'MedievalSharp', cursive;
+        }
+
+        .divider {
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--ink), transparent);
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.07);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 10px;
+            text-align: center;
+        }
+
+        .progress-container {
+            background: #d2b48c;
+            height: 24px;
+            border: 2px solid var(--ink);
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 8px 0;
+            position: relative;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, var(--emerald), #2d5a27);
+            height: 100%;
+            transition: width 1s ease-in-out;
+            width: 0%;
+        }
+
+        .progress-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.75rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+        }
+
+        .tower-shield {
+            background: #e5e7eb;
+            border: 2px solid #4b5563;
+            border-radius: 0 0 10px 10px;
+            padding: 8px;
+            text-align: center;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.1);
+        }
+
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            background: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: var(--parchment);
+        }
+
+        .evolution-box {
+            background: rgba(0,0,0,0.03);
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 20px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="loading-screen">
+        <div class="animate-spin text-5xl mb-4">📜</div>
+        <p class="medieval-font text-xl">Consultando os Arquivos Reais do Reino...</p>
+    </div>
+
+    <div class="parchment-container p-6 md:p-10 hidden" id="sheet">
+        <!-- Cabeçalho -->
+        <div class="flex flex-col md:flex-row justify-between items-start border-b-2 border-gray-400 pb-6">
+            <div class="w-full md:w-2/3">
+                <h1 class="text-5xl uppercase" id="team-title">CARREGANDO...</h1>
+                <p id="dynamic-description" class="italic text-lg mt-4 text-gray-800 leading-relaxed"></p>
+            </div>
+            <div class="w-full md:w-1/3 flex flex-col items-center mt-6 md:mt-0">
+                <div class="w-24 h-24 rounded-full border-4 border-double border-emerald-900 flex items-center justify-center bg-emerald-700 text-white shadow-lg">
+                    <span class="text-3xl font-bold medieval-font" id="power-level">--</span>
+                </div>
+                <span class="uppercase text-xs font-bold mt-2 tracking-widest">Nível de Poder</span>
+            </div>
+        </div>
+
+        <!-- Atributos Rápidos -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+            <div class="stat-card">
+                <span class="block text-xs uppercase opacity-70">Influência</span>
+                <span class="text-3xl font-bold medieval-font" id="stat-influence">--</span>
+            </div>
+            <div class="stat-card">
+                <span class="block text-xs uppercase opacity-70">Tesouro</span>
+                <span class="text-2xl font-bold medieval-font" id="stat-gold">--</span>
+            </div>
+            <div class="stat-card">
+                <span class="block text-xs uppercase opacity-70">Experiência Total</span>
+                <span class="text-2xl font-bold medieval-font" id="stat-xp">-- XP</span>
+            </div>
+            <div class="stat-card">
+                <span class="block text-xs uppercase opacity-70">Campanha</span>
+                <span class="text-3xl font-bold medieval-font" id="stat-campaign-pct">--</span>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- SENDA DA EVOLUÇÃO REFORMULADA COM CÁLCULO LOCAL -->
+        <div class="evolution-box mb-10">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl flex items-center gap-2">⚔️ Senda da Evolução</h2>
+                <div class="text-right">
+                    <span class="text-xs uppercase font-bold opacity-60 block">Estágio Atual</span>
+                    <span class="text-xl font-bold medieval-font" id="current-level-display">NÍVEL --</span>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div>
+                    <div class="flex justify-between text-xs uppercase font-bold mb-2">
+                        <span>Progresso para o próximo nível</span>
+                        <span id="xp-missing-label" class="text-emerald-900">Calculando...</span>
+                    </div>
+                    <div class="progress-container">
+                        <div id="level-bar" class="progress-fill"></div>
+                        <div id="progress-percentage-label" class="progress-text">0%</div>
+                    </div>
+                    <p class="text-[10px] uppercase mt-2 opacity-50 italic text-right">* Barra calculada automaticamente conforme a tabela de XP</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Regiões e Fortificações -->
+        <div class="grid md:grid-cols-2 gap-8 mt-10">
+            <div class="bg-black/5 p-4 rounded border border-black/10">
+                <h2 class="text-xl mb-4 border-b border-gray-400 pb-2 medieval-font">🗺️ Domínio das Regiões</h2>
+                <div class="space-y-2" id="regions-container"></div>
+            </div>
+
+            <div>
+                <h2 class="text-xl mb-4 border-b border-gray-400 pb-2 medieval-font">🏰 Fortificações</h2>
+                <div class="grid grid-cols-2 gap-3" id="towers-container"></div>
+                <div class="mt-4 text-center text-sm font-bold p-2 bg-emerald-900 text-white rounded shadow-md uppercase">
+                    GUARNIÇÃO TOTAL: <span id="total-items">--</span> / 120
+                </div>
+            </div>
+        </div>
+
+        <!-- Crônicas -->
+        <div class="mt-10">
+            <div class="border-b-2 border-gray-800 pb-2 mb-4">
+                <h2 class="text-xl medieval-font">📜 Crônicas das Batalhas Recentes</h2>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead>
+                        <tr class="border-b border-gray-500 uppercase text-xs">
+                            <th class="py-2">Jogo</th><th class="py-2">Local</th><th class="py-2">Oponente</th><th class="py-2">Placar</th><th class="py-2 text-right">Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTPIumxglw13cX5oQP6DXWXwhoEi4jHpYXN3oUKpgcaepMJgp4EVvUS3LxOMpxSSZcFqfyDBHewNHtc/pub?gid=1677829396&single=true&output=csv';
+
+        // Tabela de XP enviada na imagem
+        const TABELA_NIVEIS = [
+            { lvl: 1, xp: 0, cat: "Iniciante" },
+            { lvl: 2, xp: 100, cat: "Iniciante" },
+            { lvl: 3, xp: 200, cat: "Iniciante" },
+            { lvl: 4, xp: 350, cat: "Iniciante" },
+            { lvl: 5, xp: 500, cat: "Profissional" },
+            { lvl: 6, xp: 700, cat: "Profissional" },
+            { lvl: 7, xp: 900, cat: "Profissional" },
+            { lvl: 8, xp: 1200, cat: "Elite" },
+            { lvl: 9, xp: 1500, cat: "Elite" },
+            { lvl: 10, xp: 2000, cat: "Lenda" }
+        ];
+
+        async function init() {
+            try {
+                const response = await fetch(CSV_URL);
+                if (!response.ok) throw new Error("Erro na rede ao buscar CSV");
+                const csvData = await response.text();
+                const rows = parseCSV(csvData);
+                render(rows);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('loader').innerHTML = `<p class="medieval-font">Erro ao ler pergaminhos sagrados.<br><small>${err.message}</small></p>`;
+            }
+        }
+
+        function parseCSV(text) {
+            return text.split(/\r?\n/).map(row => {
+                const matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+                return matches ? matches.map(m => m.replace(/^"|"$/g, '').trim()) : [];
+            });
+        }
+
+        function calcularProgresso(xpAtual) {
+            let nivelAtual = TABELA_NIVEIS[0];
+            let nivelProximo = TABELA_NIVEIS[1];
+
+            // Encontrar em qual faixa de nível o XP se encontra
+            for (let i = 0; i < TABELA_NIVEIS.length; i++) {
+                if (xpAtual >= TABELA_NIVEIS[i].xp) {
+                    nivelAtual = TABELA_NIVEIS[i];
+                    nivelProximo = TABELA_NIVEIS[i + 1] || null;
+                } else {
+                    break;
+                }
+            }
+
+            // Se for nível máximo
+            if (!nivelProximo) {
+                return {
+                    nivel: nivelAtual.lvl,
+                    falta: 0,
+                    percentual: 100,
+                    categoria: nivelAtual.cat
+                };
+            }
+
+            // Cálculo do progresso dentro do nível (XP Atual - XP Min do Nível) / (XP Próximo Nível - XP Min do Nível)
+            const xpNecessarioNoNivel = nivelProximo.xp - nivelAtual.xp;
+            const xpProgressoNoNivel = xpAtual - nivelAtual.xp;
+            const percentual = (xpProgressoNoNivel / xpNecessarioNoNivel) * 100;
+            const falta = nivelProximo.xp - xpAtual;
+
+            return {
+                nivel: nivelAtual.lvl,
+                falta: falta,
+                percentual: Math.min(percentual, 100),
+                categoria: nivelAtual.cat
+            };
+        }
+
+        function render(rows) {
+            if (!rows || rows.length < 2) return;
+            const head = rows[0];
+            const stats = rows[1];
+
+            // Pegar XP Total da planilha (Célula G1 = head[6])
+            const xpTotalText = head[6] || "0";
+            const xpTotal = parseInt(xpTotalText.replace(/\D/g, '')) || 0;
+
+            // Executar cálculo local de progresso
+            const progresso = calcularProgresso(xpTotal);
+
+            // Cabeçalho e Atributos Gerais
+            document.getElementById('team-title').innerText = `${head[2]} (${head[3]})`;
+            document.getElementById('power-level').innerText = progresso.nivel;
+            document.getElementById('stat-influence').innerText = head[0];
+            document.getElementById('stat-gold').innerText = stats[0];
+            document.getElementById('stat-xp').innerText = `${xpTotal} XP`;
+            document.getElementById('stat-campaign-pct').innerText = head[5] || "0%"; 
+
+            // SENDA DA EVOLUÇÃO (CÁLCULO LOCAL)
+            document.getElementById('current-level-display').innerText = `NÍVEL ${progresso.nivel}`;
+            document.getElementById('xp-missing-label').innerText = progresso.falta > 0 ? `FALTAM ${progresso.falta} XP` : "NÍVEL MÁXIMO ATINGIDO";
+
+            setTimeout(() => {
+                const bar = document.getElementById('level-bar');
+                const label = document.getElementById('progress-percentage-label');
+                if (bar) bar.style.width = `${progresso.percentual}%`;
+                if (label) label.innerText = `${Math.round(progresso.percentual)}%`;
+            }, 500);
+
+            document.getElementById('dynamic-description').innerText = `Um clã ${progresso.categoria.toLowerCase()} de linhagem ${stats[5].toLowerCase()}.`;
+
+            // Regiões
+            const regs = [
+                {n: "Norte (N)", v: stats[42], m: 10},
+                {n: "Nordeste (NE)", v: stats[43], m: 10},
+                {n: "Centro-Oeste (CO)", v: stats[44], m: 0},
+                {n: "Sudeste (SE)", v: stats[45], m: 60},
+                {n: "Sul (S)", v: stats[46], m: 25}
+            ];
+
+            document.getElementById('regions-container').innerHTML = regs.map(r => {
+                const val = parseFloat(r.v) || 0;
+                const max = parseFloat(r.m) || 1;
+                const percent = Math.min((val / max) * 100, 100);
+                return `
+                <div class="text-sm">
+                    <div class="flex justify-between mb-1">
+                        <span class="font-bold">${r.n}</span>
+                        <span>${r.v || 0} / ${r.m}</span>
+                    </div>
+                    <div class="w-full bg-black/10 h-2 rounded-full overflow-hidden">
+                        <div class="bg-emerald-800 h-full" style="width: ${percent}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Fortificações
+            const towersData = [
+                { label: "Torre I", val: stats[54], icon: "🏰" },
+                { label: "Torre II", val: stats[55], icon: "🏰" },
+                { label: "Torre III", val: stats[56], icon: "🏰" },
+                { label: "Torre IV", val: stats[57], icon: "🏰" }
+            ];
+
+            document.getElementById('towers-container').innerHTML = towersData.map(t => `
+                <div class="tower-shield">
+                    <span class="block text-[10px] font-bold uppercase">${t.icon} ${t.label}</span>
+                    <span class="text-xl font-bold medieval-font">${t.val || '-'}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('total-items').innerText = stats[58] || "0";
+
+            // Crônicas
+            const logRows = rows.slice(2, 5); 
+            const logsBody = document.getElementById('logs-body');
+            logsBody.innerHTML = logRows.map(r => {
+                if(r.length > 28) {
+                    const res = r[28];
+                    return `
+                        <tr class="border-b border-black/5 hover:bg-black/5 transition-colors">
+                            <td class="py-3 font-bold">${r[8] || '??'}</td>
+                            <td>${r[12]}</td>
+                            <td>${r[9]}</td>
+                            <td class="font-bold">${r[19] || 0} x ${r[20] || 0}</td>
+                            <td class="text-right font-bold ${res === 'VIT' ? 'text-green-800' : (res === 'DER' ? 'text-red-800' : '')}">${res || '-'}</td>
+                        </tr>`;
+                }
+                return '';
+            }).join('');
+
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('sheet').classList.remove('hidden');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
